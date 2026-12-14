@@ -130,7 +130,7 @@ private val featuredProjects = listOf(
         title = "Clean Architecture",
         description = "Proyecto multimódulo con dominio, datos y presentación bien separados.",
         stack = "Clean Architecture · Koin · Detekt",
-        url = "https://github.com/Deiivid/Clean_Arquitecture_Compose",
+        url = "https://github.com/Deiivid/Android-Clean-Architecture-Sample",
         accent = Amber,
         visual = ProjectVisual.ARCHITECTURE
     )

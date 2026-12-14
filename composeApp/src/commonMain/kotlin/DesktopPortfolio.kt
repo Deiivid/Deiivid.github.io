@@ -74,7 +74,7 @@ private val TargetGreen = Color(0xFF46E88B)
 
 private const val TargetEmail = "davidnavarrom3@gmail.com"
 private const val TargetCv = "/assets/cv/cv.pdf"
-private const val TargetNeveraChef = "https://deiivid.github.io/NeveraChefAi-Web/"
+private const val TargetNeveraChef = "https://neverachefai.com/"
 private const val TargetPermissionProtect = "https://play.google.com/store/apps/details?id=es.permissionprotect&hl=es"
 private const val TargetPortfolio = "https://github.com/Deiivid/Glassmorphism-Compose"
 
