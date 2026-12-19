@@ -1,6 +1,16 @@
-name: Deploy to GitHub Pages (Actions)
+name: Build and deploy
 
+# Pull requests: build the production bundle as a check, no deploy.
+# Pushes to main: build, then publish to GitHub Pages.
 on:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/deploy.yml"
+      - "composeApp/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
   push:
     branches: [ "main" ]
     paths:
@@ -11,48 +21,71 @@ on:
       - "gradle.properties"
   workflow_dispatch:
 
+# One run per PR (newer pushes cancel older ones); deploys to main never cancel each other.
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
   build:
+    name: Build Wasm bundle
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Set up JDK
-        uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "9.4.0"
 
-      - name: Build WASM
+      - name: Build production bundle
         run: gradle :composeApp:wasmJsBrowserDistribution --no-daemon
 
+      - name: Report bundle size
+        run: |
+          DIST=composeApp/build/dist/wasmJs/productionExecutable
+          {
+            echo "### Production bundle"
+            echo ""
+            echo "| File | Size |"
+            echo "|---|---|"
+            find "$DIST" -maxdepth 1 -type f \( -name '*.wasm' -o -name '*.js' \) -exec du -k {} + \
+              | sort -rn \
+              | awk -v dist="$DIST/" '{ sub(dist, "", $2); printf "| `%s` | %d KB |\n", $2, $1 }'
+            echo ""
+            echo "**Total:** $(du -sh "$DIST" | cut -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: composeApp/build/dist/wasmJs/productionExecutable
 
   deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
