@@ -1,208 +1,182 @@
 <div align="center">
-  <img src="docs/assets/img/deiividlogo.webp" alt="David Navarro logo" width="88" />
-  <h1>David Web</h1>
-  <p><strong>Personal portfolio built with Kotlin Multiplatform and Compose Web.</strong></p>
+  <img src="docs/assets/img/deiividlogo.webp" alt="David Navarro logo" width="80" />
+  <h1>David Navarro · Portfolio</h1>
+  <p><strong>Senior Android developer · Kotlin Multiplatform · Applied AI</strong></p>
+  <p>A portfolio written entirely in Kotlin with Compose Multiplatform, compiled to WebAssembly and shipped to GitHub Pages.</p>
+
   <p>
-    <a href="https://deiivid.github.io/">Live site</a>
+    <a href="https://github.com/Deiivid/Deiivid.github.io/actions/workflows/deploy.yml"><img alt="Build and deploy" src="https://github.com/Deiivid/Deiivid.github.io/actions/workflows/deploy.yml/badge.svg" /></a>
+    <img alt="Kotlin 2.1.20" src="https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?logo=kotlin&logoColor=white" />
+    <img alt="Compose Multiplatform 1.8.0" src="https://img.shields.io/badge/Compose%20Multiplatform-1.8.0-4285F4?logo=jetpackcompose&logoColor=white" />
+    <img alt="Kotlin/Wasm" src="https://img.shields.io/badge/target-Kotlin%2FWasm-654FF0?logo=webassembly&logoColor=white" />
+  </p>
+
+  <p>
+    <a href="https://deiivid.github.io/"><strong>Live site</strong></a>
     ·
-    <a href="#tech-stack">Tech stack</a>
+    <a href="#architecture">Architecture</a>
     ·
-    <a href="#ai-orchestration">AI Orchestration</a>
+    <a href="#delivery-pipeline">Delivery pipeline</a>
     ·
-    <a href="#local-development">Run locally</a>
+    <a href="#ai-assisted-workflow">AI-assisted workflow</a>
+    ·
+    <a href="#run-it-locally">Run it locally</a>
   </p>
 </div>
 
 <p align="center">
-  <img src="docs/assets/img/web-david.png" alt="David Web homepage preview" width="920" />
+  <img src="docs/assets/img/portfolio-home.jpg" alt="Portfolio home: headline, calls to action and NeveraChef as featured project" width="920" />
 </p>
 
-## Overview
+## What it is
 
-This repository contains my portfolio web, implemented as a **Kotlin-first frontend** with **Compose Multiplatform for Web/Wasm**. The goal is not just to publish a static site, but to keep the UI, interactions, structure, and migration decisions inside a maintainable KMP codebase.
+A portfolio built around real work rather than a list of skills. Every project has its own page with the problem, my contribution, one technical decision with the alternatives I discarded, a verifiable result and the tools used in context.
 
-The project combines three layers:
-- a production-facing portfolio
-- a migration workspace for HTML/CSS parity and Compose implementation choices
-- an AI orchestration layer for scoped technical work, review, and delivery
+The interesting part is that there is no HTML/CSS front-end: the UI, routing, animation and accessibility are Kotlin code running on Compose Multiplatform for the web.
 
-## Tech Stack
-
-- Kotlin
-- Compose Multiplatform Web
-- Wasm target
-- Coroutines
-- GitHub Pages
-- Repo-local AI context under `.codex/`, `ai/`, and `tools/mcp/`
-
-## AI Orchestration
-
-I use the repo as a controlled AI workspace, not as a free-form prompt dump. The orchestration layer is designed to keep technical work scoped, reviewable, and safe to hand off.
-
-### Architecture
-
-- `.codex/` holds the repo guardrails, prompts, and skills that define how AI work should behave here.
-- `ai/agents/` contains role contracts for technical workers such as architecture, UI implementation, QA/performance, and release coordination.
-- `ai/workflows/` contains deterministic multi-agent flows that chain those roles together for repeatable tasks.
-- `ai/skills/` contains reusable markdown guidance for compact repo context and shared constraints.
-- `tools/mcp/` documents the local MCP surface area and the supporting tooling used to keep that knowledge structured.
-
-### Multi-agent flow
-
-```mermaid
-flowchart LR
-  Brief["Brief / change request"] --> Intake["Intake agent"]
-  Intake --> Arch["Architecture or UI review"]
-  Arch --> Impl["Implementation agent"]
-  Impl --> QA["QA / performance check"]
-  QA --> Release["Release manager"]
-  Release --> Publish["GitHub Pages publish"]
-
-  Codex[".codex/"] -. guardrails & prompts .-> Intake
-  Agents["ai/agents/"] -. role contracts .-> Arch
-  Workflows["ai/workflows/"] -. stage sequence .-> Impl
-  MCP["tools/mcp/"] -. local catalog .-> QA
-```
-
-### What this enables
-
-- clear ownership when multiple workers run in parallel
-- narrower changes with explicit handoffs
-- less drift between implementation, QA, and release decisions
-- a technical operating model that is visible in the repository itself
-
-### Current catalog
-
-- `ai/agents/kmp-architect.yaml`
-- `ai/agents/compose-ui-engineer.yaml`
-- `ai/agents/ux-ui-auditor.yaml`
-- `ai/agents/qa-performance.yaml`
-- `ai/agents/release-manager.yaml`
-- `ai/skills/repo-context/SKILL.md`
-- `ai/workflows/feature-from-brief.yaml`
-- `ai/workflows/ui-parity-fix.yaml`
-- `ai/workflows/release-to-pages.yaml`
-
-If you want the deeper index, see [`ai/README.md`](ai/README.md).
+<p align="center">
+  <img src="docs/assets/img/portfolio-case.jpg" alt="Project page for NeveraChef: problem, contribution, decision and tools" width="920" />
+</p>
 
 ## Highlights
 
-- Kotlin-first web portfolio instead of a traditional HTML-only stack
-- Responsive professional dashboard with hero, project proof, experience, about, and contact
-- GitHub Pages deployment flow for the published site
-- Project-local prompts, agent contracts, and workflow specs to keep migration work consistent
-- Clean separation between app code, migration docs, orchestration metadata, and local tooling
+| | |
+|---|---|
+| **Case studies with their own address** | `#/proyectos/<slug>` deep links, browser back/forward, tab titles per project and scroll position kept when returning to the list. |
+| **One codebase, three layouts** | Large desktop, compact (tablet / small laptop) and mobile compositions chosen from the available size. |
+| **Motion with restraint** | Staggered entrances, a floating preview and a starfield background inspired by my Janus project. Everything freezes when the system asks for `prefers-reduced-motion`. |
+| **Accessibility on a canvas** | Visible keyboard focus on every action, text contrast of at least 8.2:1 against the background, and a semantic HTML summary under the canvas for search engines and assistive tech. |
+| **Content as data** | Projects live in one typed model (`PortfolioContent.kt`), so adding a case is data, not layout work. |
 
-## Workflow
+## Architecture
 
-This repo is set up to support both product work and structured iteration:
+```mermaid
+flowchart TB
+  subgraph Browser["Browser"]
+    HTML["index.html<br/>shell + semantic summary"]
+    History["History API<br/>pushState · popstate · hashchange"]
+    Media["matchMedia<br/>prefers-reduced-motion"]
+    Clipboard["Clipboard API"]
+  end
 
-1. **Design parity**
-   - Compare the current Compose Web UI against the original HTML/CSS intent.
-   - Keep visual decisions documented in `docs/migration/`.
+  subgraph WasmMain["wasmJsMain"]
+    Main["main.kt<br/>ComposeViewport"]
+    Host["BrowserPortfolioHost<br/>implements PortfolioHost"]
+  end
 
-2. **Implementation**
-   - Build and refine UI in `composeApp/`.
-   - Use `App.kt` for the app root and responsive composition, and `DesktopPortfolio.kt` for the approved large-desktop presentation.
+  subgraph Common["commonMain (platform-agnostic)"]
+    App["App<br/>route → screen"]
+    Nav["PortfolioNavigation<br/>PortfolioRoute · PortfolioHost · LocalReducedMotion"]
+    Content["PortfolioContent<br/>ProjectCase · Decision · ToolUse"]
+    Home["Home layouts<br/>Desktop · Compact · Mobile"]
+    Case["CaseDetailScreen"]
+    Stars["Starfield"]
+  end
 
-3. **AI-assisted migration**
-   - Use `.codex/prompts/` for repeatable migration and review workflows.
-   - Use `.codex/skills/` as repo-local expert notes for KMP, Compose Web, and HTML parity work.
-   - Use `ai/agents/`, `ai/workflows/`, and `ai/skills/` when work needs explicit multi-agent coordination or reusable repo context.
-
-4. **Publish**
-   - Generate the site output and publish to GitHub Pages.
-
-## Project Structure
-
-```text
-Deiivid.github.io/
-├─ .codex/
-│  ├─ config.toml
-│  ├─ prompts/
-│  └─ skills/
-├─ ai/
-│  ├─ README.md
-│  ├─ agents/
-│  ├─ skills/
-│  └─ workflows/
-├─ tools/
-│  └─ mcp/
-├─ docs/
-│  └─ migration/
-├─ composeApp/
-└─ AGENTS.md
+  HTML --> Main --> App
+  History <--> Host
+  Media --> Host
+  Clipboard <--> Host
+  Host -- "route, reducedMotion" --> Nav
+  Nav --> App
+  App --> Home
+  App --> Case
+  Content --> Home
+  Content --> Case
+  Stars --> Home
+  Stars --> Case
 ```
 
-## Local Development
+**Key decisions**
 
-Requirements:
+- **Browser APIs stay behind an interface.** `PortfolioHost` is defined in `commonMain`; only `BrowserPortfolioHost` touches the DOM through Kotlin/Wasm `js()` interop. The UI can run with `InMemoryPortfolioHost` anywhere else.
+- **Hash routing, no router library.** A sealed `PortfolioRoute` (`Home`, `Case(slug)`) parsed from the URL hash is enough for a static host and keeps deep links working on GitHub Pages.
+- **State hoisted above the route.** The list scroll state lives above the route switch, so opening a case and coming back lands where you were.
+- **Reduced motion as a `CompositionLocal`.** Animations read `LocalReducedMotion`, fed live from `matchMedia`.
 
-- JDK 17 or newer
-- Gradle installed globally, or a local wrapper if you add one later
+The full decision log, including the HTML-to-Compose migration, is in [`docs/migration/migration-decisions.md`](docs/migration/migration-decisions.md).
 
-Run the dev server:
+### Code map
+
+| Path | Responsibility |
+|---|---|
+| [`composeApp/src/wasmJsMain/kotlin/main.kt`](composeApp/src/wasmJsMain/kotlin/main.kt) | Web entry point |
+| [`composeApp/src/wasmJsMain/kotlin/BrowserPortfolioHost.kt`](composeApp/src/wasmJsMain/kotlin/BrowserPortfolioHost.kt) | History, reduced motion and clipboard via JS interop |
+| [`composeApp/src/commonMain/kotlin/App.kt`](composeApp/src/commonMain/kotlin/App.kt) | App root, routing and compact layout |
+| [`composeApp/src/commonMain/kotlin/DesktopPortfolio.kt`](composeApp/src/commonMain/kotlin/DesktopPortfolio.kt) | Large-desktop and mobile home |
+| [`composeApp/src/commonMain/kotlin/CaseStudies.kt`](composeApp/src/commonMain/kotlin/CaseStudies.kt) | Featured case, project grid, "how I work" and the case page |
+| [`composeApp/src/commonMain/kotlin/PortfolioContent.kt`](composeApp/src/commonMain/kotlin/PortfolioContent.kt) | Typed content: projects, decisions, tools |
+| [`composeApp/src/commonMain/kotlin/PortfolioNavigation.kt`](composeApp/src/commonMain/kotlin/PortfolioNavigation.kt) | Routes, host contract, focus ring, reduced motion |
+| [`composeApp/src/commonMain/kotlin/Starfield.kt`](composeApp/src/commonMain/kotlin/Starfield.kt) | Animated starfield background |
+| [`composeApp/src/wasmJsMain/resources/index.html`](composeApp/src/wasmJsMain/resources/index.html) | HTML shell and semantic summary |
+
+## Delivery pipeline
+
+```mermaid
+flowchart LR
+  Issue["Issue<br/>scope + acceptance"] --> Branch["Feature branch"]
+  Branch --> PR["Pull request"]
+  PR --> Check["CI: production build<br/>+ bundle size report"]
+  Check --> Review["Review"]
+  Review --> Main["Merge to main"]
+  Main --> Build["CI: production build"]
+  Build --> Pages["Deploy to GitHub Pages"]
+```
+
+- Every pull request runs the production Wasm build as a check and writes a bundle-size table to the run summary. Nothing is deployed from a PR.
+- A merge to `main` builds again and publishes to GitHub Pages through the official `upload-pages-artifact` / `deploy-pages` actions.
+- Work is tracked as GitHub issues with acceptance criteria and closed with what was done and verified.
+
+Workflow: [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)
+
+## AI-assisted workflow
+
+AI agents work in this repository as scoped collaborators, not as a free-form prompt dump. Each role has a contract, each recurring task has a workflow, and the guardrails live in the repo.
+
+```mermaid
+flowchart LR
+  Brief["Brief / issue"] --> Arch["Architecture<br/>kmp-architect"]
+  Arch --> UI["Implementation<br/>compose-ui-engineer"]
+  UI --> Audit["UX / UI audit<br/>ux-ui-auditor"]
+  Audit --> QA["QA / performance<br/>qa-performance"]
+  QA --> Release["Release<br/>release-manager"]
+  Release --> Pages["GitHub Pages"]
+
+  Rules["AGENTS.md · .codex/"] -. guardrails .-> Arch
+  Rules -. guardrails .-> UI
+```
+
+| Where | What |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | Repo rules every agent follows: scope, identity, what never gets committed |
+| [`ai/agents/`](ai/agents/) | Role contracts: architecture, UI implementation, UX audit, QA/performance, release |
+| [`ai/workflows/`](ai/workflows/) | Deterministic flows: `feature-from-brief`, `ui-parity-fix`, `release-to-pages` |
+| [`ai/skills/`](ai/skills/) | Compact shared repo context |
+| [`.codex/`](.codex/) | Prompts and skills for KMP, Compose Web and HTML-parity work |
+| [`tools/mcp/`](tools/mcp/) | Local MCP catalog and config validation |
+
+More detail in [`ai/README.md`](ai/README.md).
+
+## Run it locally
+
+Requirements: JDK 17+ and Gradle 9.
 
 ```bash
+# Dev server with hot reload
 gradle :composeApp:wasmJsBrowserDevelopmentRun
-```
 
-## Production Build
-
-Build the production bundle:
-
-```bash
+# Production bundle (what CI deploys)
 gradle :composeApp:wasmJsBrowserDistribution
 ```
 
-Published assets are typically consumed from the generated web output and then deployed to GitHub Pages.
+The production output is in `composeApp/build/dist/wasmJs/productionExecutable`. Serve it with any static server, for example:
 
-## Deploy
+```bash
+python3 -m http.server 8080 -d composeApp/build/dist/wasmJs/productionExecutable
+```
 
-The release path is intentionally simple:
+## Roadmap
 
-1. Build the Wasm bundle.
-2. Validate the generated output.
-3. Publish the site to GitHub Pages.
-
-If you are changing deployment behavior, keep the publish target and artifact path aligned with the current GitHub Pages setup.
-
-## Key Paths
-
-- `composeApp/src/wasmJsMain/kotlin/main.kt`
-  Web entry point.
-- `composeApp/src/commonMain/kotlin/App.kt`
-  App root and responsive Compose UI.
-- `composeApp/src/commonMain/kotlin/DesktopPortfolio.kt`
-  Large-desktop presentation and animation.
-- `composeApp/src/wasmJsMain/resources/index.html`
-  Shell document for the app.
-- `docs/migration/`
-  Migration notes, mapping decisions, and visual references.
-- `ai/agents/`
-  Agent contracts for orchestration and handoffs.
-- `ai/skills/`
-  Reusable repo guidance and compact context.
-- `ai/workflows/`
-  Multi-agent workflow specs.
-- `tools/mcp/`
-  Local MCP catalog and supporting tooling.
-
-## Why This Repo Is Different
-
-Most portfolio repositories stop at "here is the final website."
-
-This one also captures:
-- how the UI was migrated
-- how architecture decisions are tracked
-- how AI workers are coordinated as technical collaborators
-- how the codebase can scale without losing the original design intent
-
-## Next Evolution
-
-Planned directions for the repo:
-
-- split large UI sections into more focused composables where it pays off
-- expand the AI catalog with more explicit workflow contracts when new recurring tasks appear
-- tighten deployment automation
-- keep improving mobile behavior and design parity
+- Real screenshots for every case study.
+- Upgrade Compose Multiplatform when web accessibility semantics land, and drop the HTML summary workaround.
+- Lighter hero imagery to cut time to first paint after the Wasm bundle.
