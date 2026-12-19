@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <meta name="theme-color" content="#080D1B"/>
+  <meta name="theme-color" content="#000306"/>
   <meta name="color-scheme" content="dark"/>
-  <meta name="description" content="Portfolio de David Navarro, Mobile Engineer especializado en Android, Kotlin, Kotlin Multiplatform e IA aplicada."/>
-  <title>David Navarro · Mobile + AI Engineer</title>
+  <meta name="description" content="David Navarro, desarrollador Android senior: arquitectura de software, Kotlin Multiplatform e IA aplicada. Proyectos como NeveraChef, con el problema, la decisión técnica y el resultado."/>
+  <title>David Navarro · Android, arquitectura e IA aplicada</title>
   <style>
     html, body {
       width: 100%;
       height: 100%;
       margin: 0;
       padding: 0;
-      background: #080D1B;
+      background: #000306;
       overflow: hidden;
     }
 
@@ -30,9 +30,54 @@
     canvas {
       display: block;
     }
+
+    /* Se ve mientras carga la app y queda debajo del canvas después:
+       es lo que leen buscadores y lectores de pantalla. Mantener en línea con PortfolioContent.kt. */
+    #resumen {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      box-sizing: border-box;
+      padding: 12vh 7vw;
+      color: #95A5B8;
+      font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    #resumen h1 {
+      margin: 0 0 .2em;
+      color: #F4F7FB;
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      line-height: 1.05;
+    }
+
+    #resumen h2 {
+      margin: 1.6em 0 .4em;
+      color: #F4F7FB;
+      font-size: 1.1rem;
+    }
+
+    #resumen p { margin: 0 0 .6em; max-width: 62ch; }
+    #resumen ul { margin: 0; padding-left: 1.1em; max-width: 62ch; }
+    #resumen a { color: #62D5FF; text-underline-offset: 3px; }
+    #resumen .rol { color: #62D5FF; font-weight: 600; }
   </style>
 </head>
 <body>
+<main id="resumen">
+  <h1>David Navarro</h1>
+  <p class="rol">Desarrollador Android senior · Arquitectura de software · Kotlin Multiplatform · IA aplicada</p>
+  <p>Creo apps móviles que resuelven problemas reales: arquitectura, producto y entrega de principio a fin.</p>
+  <h2>Proyectos</h2>
+  <ul>
+    <li><a tabindex="-1" href="#/proyectos/neverachef">NeveraChef</a>: app Android e iOS en Kotlin Multiplatform, primero local con sincronización en Supabase. Publicada en Google Play y App Store; web en <a tabindex="-1" href="https://neverachefai.com/">neverachefai.com</a>.</li>
+    <li><a tabindex="-1" href="#/proyectos/permissionprotect">PermissionProtect</a>: app Android que enseña qué permisos usa cada app instalada. Publicada en Google Play.</li>
+    <li><a tabindex="-1" href="#/proyectos/glassmorphism-compose">Glassmorphism Compose</a>: librería open source de efecto cristal para Jetpack Compose.</li>
+    <li><a tabindex="-1" href="#/proyectos/clean-architecture">Clean Architecture KMP</a>: proyecto de referencia para Android e iOS con dominio, datos y presentación separados.</li>
+  </ul>
+  <h2>Contacto</h2>
+  <p><a tabindex="-1" href="mailto:davidnavarrom3@gmail.com">davidnavarrom3@gmail.com</a> · <a tabindex="-1" href="https://github.com/Deiivid">GitHub</a> · <a tabindex="-1" href="https://medium.com/@davidnavarrom3">Medium</a> · <a tabindex="-1" href="/assets/cv/cv.pdf">CV</a></p>
+</main>
 <div id="root"></div>
 <script type="application/javascript" src="composeApp.js"></script>
 </body>

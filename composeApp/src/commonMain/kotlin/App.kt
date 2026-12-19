@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -85,78 +86,67 @@ internal fun portfolioMono() = FontFamily(
     Font(Res.font.dm_mono_medium, FontWeight.Medium)
 )
 
-private const val ContactEmail = "davidnavarrom3@gmail.com"
-private const val GitHubUrl = "https://github.com/Deiivid"
-private const val MediumUrl = "https://medium.com/@davidnavarrom3"
-private const val CvUrl = "/assets/cv/cv.pdf"
-
-private enum class ProjectVisual {
-    SECURITY,
-    GLASS,
-    ARCHITECTURE
-}
-
-private data class FeaturedProject(
-    val eyebrow: String,
-    val title: String,
-    val description: String,
-    val stack: String,
-    val url: String,
-    val accent: Color,
-    val visual: ProjectVisual
-)
-
-private val featuredProjects = listOf(
-    FeaturedProject(
-        eyebrow = "SEGURIDAD ANDROID",
-        title = "PermissionProtect",
-        description = "Control y aprendizaje sobre los permisos que utilizan tus aplicaciones.",
-        stack = "Kotlin · Jetpack Compose",
-        url = "https://play.google.com/store/apps/details?id=es.permissionprotect&hl=es",
-        accent = Green,
-        visual = ProjectVisual.SECURITY
-    ),
-    FeaturedProject(
-        eyebrow = "UI AVANZADA",
-        title = "Glassmorphism Compose",
-        description = "Efectos de cristal para interfaces Compose con RenderEffect y soporte NDK.",
-        stack = "Compose · Kotlin · C++",
-        url = "https://github.com/Deiivid/Glassmorphism-Compose",
-        accent = Cyan,
-        visual = ProjectVisual.GLASS
-    ),
-    FeaturedProject(
-        eyebrow = "ARQUITECTURA ANDROID",
-        title = "Clean Architecture",
-        description = "Proyecto multimódulo con dominio, datos y presentación bien separados.",
-        stack = "Clean Architecture · Koin · Detekt",
-        url = "https://github.com/Deiivid/Android-Clean-Architecture-Sample",
-        accent = Amber,
-        visual = ProjectVisual.ARCHITECTURE
-    )
-)
 
 @Composable
-fun App() {
+fun App(host: PortfolioHost = remember { InMemoryPortfolioHost() }) {
     val sans = portfolioSans()
     MaterialTheme {
         Surface(
             color = Night,
             modifier = Modifier.fillMaxSize()
         ) {
-            ProvideTextStyle(TextStyle(fontFamily = sans)) {
-                PortfolioDashboard()
+            CompositionLocalProvider(LocalReducedMotion provides host.reducedMotion) {
+                ProvideTextStyle(TextStyle(fontFamily = sans)) {
+                    PortfolioDashboard(host)
+                }
             }
         }
     }
 }
 
+/** Acciones comunes a las tres disposiciones. La lógica de navegación vive en [PortfolioHost]. */
+internal class PortfolioActions(
+    val openCase: (ProjectCase) -> Unit,
+    val openUrl: (String) -> Unit,
+    val contact: () -> Unit,
+    val cv: () -> Unit,
+    val github: () -> Unit,
+    val medium: () -> Unit
+)
+
 @Composable
-private fun PortfolioDashboard() {
+private fun PortfolioDashboard(host: PortfolioHost) {
     val uriHandler = LocalUriHandler.current
+    // La posición del listado vive aquí: sobrevive al abrir una ficha y volver.
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     var projectsOffsetPx by remember { mutableIntStateOf(0) }
+    val actions = remember(host, uriHandler) {
+        PortfolioActions(
+            openCase = { host.open(PortfolioRoute.Case(it.slug)) },
+            openUrl = { uriHandler.openUri(it) },
+            contact = { uriHandler.openUri(ContactMailto) },
+            cv = { uriHandler.openUri(CvUrl) },
+            github = { uriHandler.openUri(GitHubUrl) },
+            medium = { uriHandler.openUri(MediumUrl) }
+        )
+    }
+
+    val route = host.route
+    if (route is PortfolioRoute.Case) {
+        val case = findCase(route.slug)
+        if (case != null) {
+            CaseDetailScreen(
+                case = case,
+                onBack = host::closeCase,
+                onCopyLink = { done -> host.copyLink(route, done) },
+                onLink = actions.openUrl,
+                onContact = actions.contact,
+                onOpenCase = actions.openCase
+            )
+            return
+        }
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -170,18 +160,19 @@ private fun PortfolioDashboard() {
             )
     ) {
         if (maxWidth >= 1100.dp && maxHeight >= 760.dp) {
-            TargetDesktopPortfolio()
+            TargetDesktopPortfolio(scrollState = scrollState, actions = actions)
             return@BoxWithConstraints
         }
 
         if (maxWidth < 520.dp) {
-            TargetMobilePortfolio()
+            TargetMobilePortfolio(scrollState = scrollState, actions = actions)
             return@BoxWithConstraints
         }
 
         val compact = maxWidth < 1100.dp
         val narrow = maxWidth < 520.dp
         val short = maxHeight < 780.dp
+        val singleColumn = maxWidth < 860.dp
         val horizontalPadding = when {
             narrow -> 18.dp
             compact -> 28.dp
@@ -205,7 +196,7 @@ private fun PortfolioDashboard() {
                 PortfolioHeader(
                     compact = compact,
                     narrow = narrow,
-                    onContact = { uriHandler.openUri("mailto:$ContactEmail?subject=Contacto%20desde%20tu%20portfolio") }
+                    onContact = actions.contact
                 )
 
                 HeroSection(
@@ -217,25 +208,42 @@ private fun PortfolioDashboard() {
                             scrollState.animateScrollTo(projectsOffsetPx)
                         }
                     },
-                    onCv = { uriHandler.openUri(CvUrl) }
+                    onContact = actions.contact
                 )
 
-                ExpertiseSection(compact = compact)
-
-                ProjectsSection(
-                    compact = compact,
-                    onProject = { uriHandler.openUri(it.url) },
-                    onGitHub = { uriHandler.openUri(GitHubUrl) },
+                FeaturedCase(
+                    case = neverachefCase,
+                    scale = 1f,
+                    stacked = singleColumn,
+                    onOpen = { actions.openCase(neverachefCase) },
+                    onLink = actions.openUrl,
                     modifier = Modifier.onGloballyPositioned { coordinates ->
                         projectsOffsetPx = coordinates.positionInParent().y.roundToInt()
                     }
                 )
 
+                ProjectCasesSection(
+                    scale = 1f,
+                    columns = if (singleColumn) 1 else 2,
+                    onOpen = actions.openCase,
+                    onGitHub = actions.github,
+                    modifier = Modifier.padding(top = 56.dp)
+                )
+
+                HowIWorkSection(
+                    scale = 1f,
+                    stacked = singleColumn,
+                    modifier = Modifier.padding(top = 56.dp)
+                )
+
+                ExpertiseSection(compact = compact, modifier = Modifier.padding(top = 56.dp))
+
                 PortfolioFooter(
                     compact = compact,
-                    onEmail = { uriHandler.openUri("mailto:$ContactEmail?subject=Contacto%20desde%20tu%20portfolio") },
-                    onGitHub = { uriHandler.openUri(GitHubUrl) },
-                    onMedium = { uriHandler.openUri(MediumUrl) }
+                    onEmail = actions.contact,
+                    onCv = actions.cv,
+                    onGitHub = actions.github,
+                    onMedium = actions.medium
                 )
             }
         }
@@ -287,6 +295,7 @@ private fun PortfolioHeader(
             Row(
                 modifier = Modifier
                     .height(if (compact) 40.dp else 44.dp)
+                    .focusRing(RoundedCornerShape(14.dp))
                     .clip(RoundedCornerShape(14.dp))
                     .background(Cyan.copy(alpha = 0.07f))
                     .border(1.dp, Cyan.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
@@ -352,7 +361,7 @@ private fun HeroSection(
     narrow: Boolean,
     short: Boolean,
     onProjects: () -> Unit,
-    onCv: () -> Unit
+    onContact: () -> Unit
 ) {
     val verticalPadding = if (short) 22.dp else if (compact) 30.dp else 42.dp
 
@@ -367,7 +376,7 @@ private fun HeroSection(
                 compact = true,
                 narrow = narrow,
                 onProjects = onProjects,
-                onCv = onCv
+                onContact = onContact
             )
             IdentitySystemVisual(compact = true, narrow = narrow)
         }
@@ -384,7 +393,7 @@ private fun HeroSection(
                     compact = false,
                     narrow = false,
                     onProjects = onProjects,
-                    onCv = onCv
+                    onContact = onContact
                 )
             }
             Box(
@@ -403,7 +412,7 @@ private fun HeroCopy(
     compact: Boolean,
     narrow: Boolean,
     onProjects: () -> Unit,
-    onCv: () -> Unit
+    onContact: () -> Unit
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 20.dp)
@@ -439,55 +448,18 @@ private fun HeroCopy(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                PrimaryAction("Ver proyectos", onProjects, Modifier.fillMaxWidth())
-                SecondaryAction("Descargar CV", onCv, Modifier.fillMaxWidth())
+                PortfolioPrimaryButton("Ver proyectos", onProjects, Modifier.fillMaxWidth())
+                PortfolioSecondaryButton("Hablemos", onContact, Modifier.fillMaxWidth())
             }
         } else {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                PrimaryAction("Ver proyectos", onProjects)
-                SecondaryAction("Descargar CV", onCv)
+                PortfolioPrimaryButton("Ver proyectos", onProjects)
+                PortfolioSecondaryButton("Hablemos", onContact)
             }
         }
-    }
-}
-
-@Composable
-private fun PrimaryAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.height(50.dp),
-        shape = RoundedCornerShape(15.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Cyan,
-            contentColor = Night
-        ),
-        contentPadding = PaddingValues(horizontal = 24.dp)
-    ) {
-        Text(text, fontWeight = FontWeight.Black, fontSize = 13.sp)
-    }
-}
-
-@Composable
-private fun SecondaryAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(50.dp),
-        shape = RoundedCornerShape(15.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Amber),
-        contentPadding = PaddingValues(horizontal = 22.dp)
-    ) {
-        Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }
 
@@ -634,7 +606,7 @@ private fun SystemConnector(color: Color) {
 }
 
 @Composable
-private fun ExpertiseSection(compact: Boolean) {
+private fun ExpertiseSection(compact: Boolean, modifier: Modifier = Modifier) {
     val items = listOf(
         Triple("01", "ANDROID", "Jetpack Compose · Coroutines · Flow"),
         Triple("02", "KMP", "Lógica compartida · UI multiplataforma"),
@@ -643,7 +615,7 @@ private fun ExpertiseSection(compact: Boolean) {
 
     if (compact) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items.forEachIndexed { index, item ->
@@ -658,7 +630,7 @@ private fun ExpertiseSection(compact: Boolean) {
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items.forEachIndexed { index, item ->
@@ -718,277 +690,10 @@ private fun ExpertiseCard(
 }
 
 @Composable
-private fun ProjectsSection(
-    compact: Boolean,
-    onProject: (FeaturedProject) -> Unit,
-    onGitHub: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = if (compact) 42.dp else 50.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "PROYECTOS SELECCIONADOS",
-                    color = Cyan,
-                    fontFamily = portfolioMono(),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.4.sp
-                )
-                Text(
-                    text = "Código que demuestra el trabajo.",
-                    color = White,
-                    fontWeight = FontWeight.Black,
-                    fontSize = if (compact) 24.sp else 30.sp
-                )
-            }
-            if (!compact) {
-                HeaderLink("Ver todo en GitHub", onGitHub)
-            }
-        }
-
-        if (compact) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                featuredProjects.forEach { project ->
-                    ProjectCard(
-                        project = project,
-                        onClick = { onProject(project) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                featuredProjects.forEach { project ->
-                    ProjectCard(
-                        project = project,
-                        onClick = { onProject(project) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProjectCard(
-    project: FeaturedProject,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(24.dp)
-
-    Column(
-        modifier = modifier
-            .heightIn(min = 286.dp)
-            .shadow(22.dp, shape, spotColor = project.accent.copy(alpha = 0.1f))
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        project.accent.copy(alpha = 0.09f),
-                        Panel,
-                        Color(0xFF0B111A)
-                    )
-                )
-            )
-            .border(1.dp, project.accent.copy(alpha = 0.22f), shape)
-            .clickable(onClick = onClick)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
-    ) {
-        ProjectArtwork(
-            visual = project.visual,
-            accent = project.accent,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp)
-        )
-
-        Text(
-            text = project.eyebrow,
-            color = project.accent,
-            fontFamily = portfolioMono(),
-            fontWeight = FontWeight.Bold,
-            fontSize = 9.sp,
-            letterSpacing = 1.sp
-        )
-        Text(
-            text = project.title,
-            color = White,
-            fontWeight = FontWeight.Black,
-            fontSize = 19.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = project.description,
-            color = Slate,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = project.stack,
-            color = White.copy(alpha = 0.74f),
-            fontFamily = portfolioMono(),
-            fontSize = 9.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = "ABRIR PROYECTO",
-            color = project.accent,
-            fontWeight = FontWeight.Black,
-            fontSize = 10.sp,
-            letterSpacing = 0.6.sp
-        )
-    }
-}
-
-@Composable
-private fun ProjectArtwork(
-    visual: ProjectVisual,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(17.dp))
-            .background(Color.Black.copy(alpha = 0.28f))
-            .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(17.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        when (visual) {
-            ProjectVisual.SECURITY -> SecurityArtwork(accent)
-            ProjectVisual.GLASS -> GlassArtwork(accent)
-            ProjectVisual.ARCHITECTURE -> ArchitectureArtwork(accent)
-        }
-    }
-}
-
-@Composable
-private fun SecurityArtwork(accent: Color) {
-    Canvas(modifier = Modifier.size(72.dp)) {
-        val phoneWidth = size.width * 0.48f
-        val phoneLeft = (size.width - phoneWidth) / 2f
-        drawRoundRect(
-            color = Color(0xFF111B26),
-            topLeft = Offset(phoneLeft, 3.dp.toPx()),
-            size = Size(phoneWidth, size.height - 6.dp.toPx()),
-            cornerRadius = CornerRadius(9.dp.toPx()),
-            style = Stroke(width = 1.5.dp.toPx())
-        )
-        drawCircle(
-            color = accent.copy(alpha = 0.14f),
-            radius = 22.dp.toPx(),
-            center = center
-        )
-        drawCircle(
-            color = accent,
-            radius = 14.dp.toPx(),
-            center = center,
-            style = Stroke(width = 2.dp.toPx())
-        )
-        drawLine(
-            color = accent,
-            start = Offset(center.x, center.y - 8.dp.toPx()),
-            end = Offset(center.x, center.y + 8.dp.toPx()),
-            strokeWidth = 2.dp.toPx()
-        )
-        drawLine(
-            color = accent,
-            start = Offset(center.x - 7.dp.toPx(), center.y),
-            end = Offset(center.x + 7.dp.toPx(), center.y),
-            strokeWidth = 2.dp.toPx()
-        )
-    }
-}
-
-@Composable
-private fun GlassArtwork(accent: Color) {
-    Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .size(width = 62.dp, height = 54.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Cyan.copy(alpha = 0.13f))
-                .border(1.dp, Cyan.copy(alpha = 0.46f), RoundedCornerShape(14.dp))
-        )
-        Box(
-            modifier = Modifier
-                .padding(start = 30.dp, top = 24.dp)
-                .size(width = 54.dp, height = 46.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(Amber.copy(alpha = 0.12f))
-                .border(1.dp, Amber.copy(alpha = 0.42f), RoundedCornerShape(13.dp))
-        )
-        Text(
-            text = "GLASS",
-            color = accent,
-            fontFamily = portfolioMono(),
-            fontWeight = FontWeight.Black,
-            fontSize = 9.sp
-        )
-    }
-}
-
-@Composable
-private fun ArchitectureArtwork(accent: Color) {
-    Column(
-        modifier = Modifier.width(150.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        ArchitectureLayer("PRESENTATION", accent, 1f)
-        ArchitectureLayer("DOMAIN", accent, 0.82f)
-        ArchitectureLayer("DATA", accent, 0.64f)
-    }
-}
-
-@Composable
-private fun ArchitectureLayer(label: String, accent: Color, widthFraction: Float) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth(widthFraction)
-            .height(22.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(accent.copy(alpha = 0.09f))
-            .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = White.copy(alpha = 0.78f),
-            fontFamily = portfolioMono(),
-            fontWeight = FontWeight.Bold,
-            fontSize = 7.sp
-        )
-    }
-}
-
-@Composable
 private fun PortfolioFooter(
     compact: Boolean,
     onEmail: () -> Unit,
+    onCv: () -> Unit,
     onGitHub: () -> Unit,
     onMedium: () -> Unit
 ) {
@@ -1002,6 +707,7 @@ private fun PortfolioFooter(
             FooterIdentity()
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 HeaderLink("Email", onEmail)
+                HeaderLink("CV", onCv)
                 HeaderLink("GitHub", onGitHub)
                 HeaderLink("Medium", onMedium)
             }
@@ -1017,6 +723,7 @@ private fun PortfolioFooter(
             FooterIdentity()
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 HeaderLink("Email", onEmail)
+                HeaderLink("CV", onCv)
                 HeaderLink("GitHub", onGitHub)
                 HeaderLink("Medium", onMedium)
             }

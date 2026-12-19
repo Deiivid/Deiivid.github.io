@@ -52,6 +52,14 @@ Compose Resources and `wasmJsMain/resources` are copied into the production bund
 Impact:
 Only files referenced by Kotlin, `index.html`, or a published URL remain in runtime resource folders. The production build is the validation source after any resource cleanup.
 
+### 7. Projects are case studies with their own address
+
+Reason:
+Issue #1 asks visitors to understand the work in seconds and to share a single project. Project cards used to be images with the text baked in, with no way to link one project.
+
+Impact:
+`PortfolioContent.kt` is the only source of project facts (problem, contribution, decision with discarded alternatives, verifiable result, tools in context). `PortfolioRoute` maps `#/proyectos/<slug>` to a detail screen through `PortfolioHost`, implemented in `wasmJsMain/BrowserPortfolioHost.kt` with the History API. The list scroll state is hoisted above the route so returning keeps the position. Infinite animations freeze when `prefers-reduced-motion` is set, and interactive elements draw a focus ring. `index.html` carries a short semantic summary under the canvas for crawlers and screen readers; keep it in line with `PortfolioContent.kt`. Only facts already public or approved by David go into the content.
+
 ## Update Policy
 
 Add an entry here when a migration or architecture decision would otherwise be rediscovered later.

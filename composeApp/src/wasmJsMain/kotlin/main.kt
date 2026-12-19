@@ -4,7 +4,8 @@ import kotlinx.browser.document
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    val host = BrowserPortfolioHost()
     ComposeViewport(document.getElementById("root")!!) {
-        App()
+        App(host)
     }
 }
