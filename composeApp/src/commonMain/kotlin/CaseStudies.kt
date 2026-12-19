@@ -641,6 +641,7 @@ internal fun CaseDetailScreen(
         val key = case.slug
 
         DetailBackdrop(Modifier.fillMaxSize())
+        Starfield(Modifier.fillMaxSize(), scroll = { scrollState.value })
 
         Column(
             modifier = Modifier
