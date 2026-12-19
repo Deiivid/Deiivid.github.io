@@ -79,7 +79,7 @@ private val TargetGreen = Color(0xFF46E88B)
 
 /** Bucle de animación que se congela si el sistema pide reducir el movimiento. */
 @Composable
-private fun loopProgress(durationMillis: Int, label: String, staticValue: Float): Float {
+internal fun loopProgress(durationMillis: Int, label: String, staticValue: Float): Float {
     if (LocalReducedMotion.current) return staticValue
     val transition = rememberInfiniteTransition(label = label)
     val progress by transition.animateFloat(
