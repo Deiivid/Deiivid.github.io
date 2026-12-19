@@ -180,6 +180,7 @@ private fun PortfolioDashboard(host: PortfolioHost) {
         }
 
         CircuitBackdrop(modifier = Modifier.fillMaxSize())
+        Starfield(Modifier.fillMaxSize(), scroll = { scrollState.value })
 
         Column(
             modifier = Modifier

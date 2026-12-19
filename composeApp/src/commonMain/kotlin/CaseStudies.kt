@@ -1,3 +1,15 @@
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -574,6 +586,25 @@ private fun IterationSketch(selected: Int, modifier: Modifier = Modifier) {
 
 // ---------- Ficha de un proyecto ----------
 
+/** Entrada escalonada: sube y aparece. Con movimiento reducido se muestra directamente. */
+@Composable
+private fun Modifier.reveal(key: Any, order: Int): Modifier {
+    val reduced = LocalReducedMotion.current
+    val progress = remember(key) { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(key, reduced) {
+        if (reduced) {
+            progress.snapTo(1f)
+        } else {
+            delay(order * 80L)
+            progress.animateTo(1f, tween(durationMillis = 560, easing = FastOutSlowInEasing))
+        }
+    }
+    return graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 28.dp.toPx()
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CaseDetailScreen(
@@ -605,7 +636,12 @@ internal fun CaseDetailScreen(
             .background(InkNight)
     ) {
         val compact = maxWidth < 720.dp
+        val wide = maxWidth >= 1040.dp
         val side = if (compact) 18.dp else 40.dp
+        val key = case.slug
+
+        DetailBackdrop(Modifier.fillMaxSize())
+        Starfield(Modifier.fillMaxSize(), scroll = { scrollState.value })
 
         Column(
             modifier = Modifier
@@ -615,11 +651,11 @@ internal fun CaseDetailScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 920.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 22.dp else 28.dp)
+                modifier = Modifier.widthIn(max = 1120.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 28.dp else 44.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().reveal(key, 0),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -644,43 +680,108 @@ internal fun CaseDetailScreen(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = case.name,
-                        color = InkWhite,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (compact) 38.sp else 52.sp,
-                        lineHeight = if (compact) 42.sp else 58.sp
-                    )
-                    Text(case.kind, color = InkAmber, fontSize = if (compact) 15.sp else 17.sp)
+                DetailHero(case, key, compact, wide, onLink)
+
+                if (wide) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(48.dp)
                     ) {
-                        StatusDot(1f)
-                        Text(case.status, color = InkGreen.copy(alpha = 0.92f), fontSize = 15.sp, lineHeight = 21.sp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(36.dp)
+                        ) {
+                            DetailStory(case, key, compact)
+                        }
+                        Column(
+                            modifier = Modifier.width(340.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            ToolsBlock(case.tools, Modifier.reveal(key, 4))
+                            ContactCard(case, onContact, Modifier.reveal(key, 5))
+                        }
                     }
+                } else {
+                    DetailStory(case, key, compact)
+                    ToolsBlock(case.tools, Modifier.reveal(key, 7))
+                    ContactCard(case, onContact, Modifier.reveal(key, 8))
                 }
 
-                case.preview?.let {
-                    CasePreviewImage(
-                        it,
-                        Modifier
-                            .widthIn(max = 520.dp)
-                            .fillMaxWidth()
-                            .aspectRatio(499f / 254f)
-                    )
-                }
+                OtherCases(case, compact, onOpenCase, Modifier.reveal(key, 9))
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+}
 
-                DetailBlock("El problema", case.problem)
-                DetailBlock("Mi aportación", case.contribution)
-                DecisionBlock(case.decision, compact)
-                DetailBlock("Resultado comprobable", case.result)
-                ToolsBlock(case.tools)
+/** Luz de fondo cian y ámbar, quieta con movimiento reducido. */
+@Composable
+private fun DetailBackdrop(modifier: Modifier) {
+    val t = loopProgress(14_000, "detailGlow", 0.25f)
+    Canvas(modifier) {
+        val angle = t * 2f * PI.toFloat()
+        val cyanCenter = Offset(size.width * (0.72f + 0.05f * cos(angle)), size.height * (0.16f + 0.04f * sin(angle)))
+        val amberCenter = Offset(size.width * (0.18f - 0.04f * cos(angle)), size.height * (0.62f + 0.05f * sin(angle)))
+        drawCircle(
+            Brush.radialGradient(listOf(InkCyan.copy(alpha = 0.10f), Color.Transparent), cyanCenter, size.minDimension * 0.55f),
+            size.minDimension * 0.55f,
+            cyanCenter
+        )
+        drawCircle(
+            Brush.radialGradient(listOf(InkAmber.copy(alpha = 0.06f), Color.Transparent), amberCenter, size.minDimension * 0.5f),
+            size.minDimension * 0.5f,
+            amberCenter
+        )
+    }
+}
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DetailHero(case: ProjectCase, key: Any, compact: Boolean, wide: Boolean, onLink: (String) -> Unit) {
+    // Los nombres largos («PermissionProtect», «Glassmorphism Compose») no deben partirse a mitad de palabra.
+    val long = case.name.length > 12
+    val titleSize = when {
+        compact -> if (long) 28.sp else 40.sp
+        long -> 46.sp
+        else -> 60.sp
+    }
+    val intro: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(
+                text = case.name,
+                color = InkWhite,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = titleSize,
+                lineHeight = titleSize * 1.08f,
+                modifier = Modifier.reveal(key, 1)
+            )
+            Text(
+                case.kind,
+                color = InkAmber,
+                fontWeight = FontWeight.Medium,
+                fontSize = if (compact) 16.sp else 19.sp,
+                modifier = Modifier.reveal(key, 1)
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.reveal(key, 2)
+            ) {
+                PulsingDot()
+                Text(case.status, color = InkGreen.copy(alpha = 0.92f), fontSize = 15.sp, lineHeight = 21.sp)
+            }
+            Text(
+                case.summary,
+                color = InkWhite.copy(alpha = 0.84f),
+                fontSize = if (compact) 17.sp else 19.sp,
+                lineHeight = if (compact) 26.sp else 29.sp,
+                modifier = Modifier.widthIn(max = 560.dp).padding(top = 4.dp).reveal(key, 2)
+            )
+            if (case.links.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(top = 8.dp).reveal(key, 3)
                 ) {
                     case.links.forEachIndexed { index, link ->
                         if (index == 0) {
@@ -689,14 +790,84 @@ internal fun CaseDetailScreen(
                             PortfolioSecondaryButton(link.label, { onLink(link.url) }, accent = InkCyan)
                         }
                     }
-                    PortfolioSecondaryButton("Hablemos de este proyecto", onContact)
                 }
-
-                OtherCases(case, onOpenCase)
-                Spacer(Modifier.height(32.dp))
             }
         }
     }
+
+    if (wide) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(56.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            intro(Modifier.weight(1f))
+            case.preview?.let { FloatingPreview(it, key, Modifier.weight(1f)) }
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(28.dp)) {
+            intro(Modifier.fillMaxWidth())
+            case.preview?.let {
+                FloatingPreview(it, key, Modifier.widthIn(max = 620.dp).fillMaxWidth().align(Alignment.CenterHorizontally))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PulsingDot() {
+    val t = loopProgress(2_400, "statusPulse", 0f)
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(18.dp)) {
+        Box(
+            Modifier
+                .size(18.dp)
+                .graphicsLayer {
+                    val s = 0.5f + t * 0.9f
+                    scaleX = s
+                    scaleY = s
+                    alpha = (1f - t) * 0.45f
+                }
+                .clip(CircleShape)
+                .background(InkGreen)
+        )
+        Box(Modifier.size(9.dp).clip(CircleShape).background(InkGreen))
+    }
+}
+
+/** Imagen con halo y una flotación lenta. */
+@Composable
+private fun FloatingPreview(preview: ProjectPreview, key: Any, modifier: Modifier) {
+    val t = loopProgress(6_000, "previewFloat", 0f)
+    val shape = RoundedCornerShape(22.dp)
+    Box(modifier = modifier.reveal(key, 2), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(10.dp)
+                .graphicsLayer { alpha = 0.55f + 0.25f * sin(t * 2f * PI.toFloat()) }
+                .background(
+                    Brush.linearGradient(listOf(InkCyan.copy(alpha = 0.35f), InkAmber.copy(alpha = 0.22f))),
+                    shape
+                )
+                .blur(48.dp)
+        )
+        CasePreviewImage(
+            preview,
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(499f / 254f)
+                .graphicsLayer { translationY = sin(t * 2f * PI.toFloat()) * 6.dp.toPx() }
+                .border(1.dp, InkCyan.copy(alpha = 0.28f), shape)
+        )
+    }
+}
+
+@Composable
+private fun DetailStory(case: ProjectCase, key: Any, compact: Boolean) {
+    DetailBlock("El problema", case.problem, InkAmber, Modifier.reveal(key, 4))
+    DetailBlock("Mi aportación", case.contribution, InkCyan, Modifier.reveal(key, 5))
+    DecisionBlock(case.decision, compact, Modifier.reveal(key, 6))
+    DetailBlock("Resultado comprobable", case.result, InkGreen, Modifier.reveal(key, 6))
 }
 
 @Composable
@@ -717,94 +888,145 @@ private fun BackLink(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DetailBlock(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.widthIn(max = 720.dp)) {
-        Text(title, color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-        Text(body, color = InkSlate, fontSize = 17.sp, lineHeight = 26.sp)
+private fun DetailBlock(title: String, body: String, accent: Color, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(2.dp))
+                .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0f))))
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
+            Text(title, color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+            Text(body, color = InkSlate, fontSize = 18.sp, lineHeight = 28.sp, modifier = Modifier.widthIn(max = 680.dp))
+        }
     }
 }
 
 @Composable
-private fun DecisionBlock(decision: Decision, compact: Boolean) {
-    val shape = RoundedCornerShape(18.dp)
+private fun DecisionBlock(decision: Decision, compact: Boolean, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(20.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(InkPanel)
+            .background(
+                Brush.linearGradient(
+                    listOf(InkCyan.copy(alpha = 0.10f), InkPanel, InkAmber.copy(alpha = 0.05f)),
+                    start = Offset.Zero,
+                    end = Offset(1400f, 600f)
+                )
+            )
             .border(1.dp, InkCyan.copy(alpha = 0.3f), shape)
-            .padding(if (compact) 18.dp else 26.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(if (compact) 20.dp else 30.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("La decisión", color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+        Text("La decisión", color = InkCyan, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(
             decision.choice,
-            color = InkWhite.copy(alpha = 0.92f),
-            fontSize = 18.sp,
-            lineHeight = 26.sp,
-            modifier = Modifier.widthIn(max = 720.dp)
+            color = InkWhite,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = if (compact) 20.sp else 23.sp,
+            lineHeight = if (compact) 28.sp else 32.sp
         )
-        Text(decision.why, color = InkSlate, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.widthIn(max = 720.dp))
-        Text(
-            "Alternativas que descarté",
-            color = InkAmber,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            modifier = Modifier.padding(top = 6.dp)
-        )
+        Text(decision.why, color = InkSlate, fontSize = 17.sp, lineHeight = 26.sp)
+        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(InkLine))
+        Text("Alternativas que descarté", color = InkAmber, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         decision.alternatives.forEach { alternative ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
                     Modifier
-                        .padding(top = 9.dp)
-                        .size(5.dp)
+                        .padding(top = 10.dp)
+                        .size(6.dp)
                         .clip(CircleShape)
                         .background(InkAmber)
                 )
-                Text(alternative, color = InkSlate, fontSize = 16.sp, lineHeight = 24.sp, modifier = Modifier.widthIn(max = 700.dp))
+                Text(alternative, color = InkSlate, fontSize = 16.sp, lineHeight = 25.sp)
             }
         }
     }
 }
 
 @Composable
-private fun ToolsBlock(tools: List<ToolUse>) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.widthIn(max = 760.dp)) {
-        Text("Herramientas, en contexto", color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-        tools.forEach { use ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    text = use.tool,
-                    color = InkCyan,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    modifier = Modifier.width(150.dp)
-                )
-                Text(use.task, color = InkSlate, fontSize = 15.sp, lineHeight = 22.sp, modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun OtherCases(current: ProjectCase, onOpenCase: (ProjectCase) -> Unit) {
-    val others = projectCases.filter { it.slug != current.slug }
+private fun ToolsBlock(tools: List<ToolUse>, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(18.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .clip(shape)
+            .background(InkRaised)
+            .border(1.dp, InkLine, shape)
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Text("Herramientas, en contexto", color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+        tools.forEach { use ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(use.tool, color = InkCyan, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(use.task, color = InkSlate, fontSize = 15.sp, lineHeight = 22.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactCard(case: ProjectCase, onContact: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(InkAmber.copy(alpha = 0.07f))
+            .border(1.dp, InkAmber.copy(alpha = 0.3f), shape)
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("¿Te interesa cómo se hizo ${case.name}?", color = InkWhite, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 24.sp)
+        PortfolioSecondaryButton("Hablemos de este proyecto", onContact)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OtherCases(current: ProjectCase, compact: Boolean, onOpenCase: (ProjectCase) -> Unit, modifier: Modifier = Modifier) {
+    val others = projectCases.filter { it.slug != current.slug }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(InkLine))
-        Spacer(Modifier.height(10.dp))
-        Text("Otros proyectos", color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-        others.forEach { other ->
-            PortfolioTextLink(other.name, { onOpenCase(other) })
+        Text("Otros proyectos", color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, modifier = Modifier.padding(top = 12.dp))
+        if (compact) {
+            others.forEach { OtherCaseCard(it, { onOpenCase(it) }, Modifier.fillMaxWidth()) }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                others.forEach { OtherCaseCard(it, { onOpenCase(it) }, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OtherCaseCard(case: ProjectCase, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val hovered by interaction.collectIsHoveredAsState()
+    val lift by animateFloatAsState(if (hovered && !LocalReducedMotion.current) 1f else 0f, tween(220), label = "otherLift")
+    Column(
+        modifier = modifier
+            .graphicsLayer { translationY = -lift * 4.dp.toPx() }
+            .focusRing(shape)
+            .clip(shape)
+            .background(InkRaised)
+            .border(1.dp, if (hovered) InkCyan.copy(alpha = 0.5f) else InkLine, shape)
+            .hoverable(interaction)
+            .clickable(onClick = onOpen)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(case.name, color = InkWhite, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+        Text(case.kind, color = InkSlate, fontSize = 14.sp, lineHeight = 20.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            Text("Ver el caso", color = InkCyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            ArrowGlyph(InkCyan, Modifier.size(width = 14.dp, height = 10.dp))
         }
     }
 }
