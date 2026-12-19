@@ -135,6 +135,7 @@ internal fun TargetDesktopPortfolio(scrollState: ScrollState, actions: Portfolio
                     )
                 )
         )
+        Starfield(Modifier.fillMaxSize(), scroll = { scrollState.value })
 
         Column(
             modifier = Modifier
@@ -233,6 +234,7 @@ internal fun TargetMobilePortfolio(scrollState: ScrollState, actions: PortfolioA
                     )
                 )
         )
+        Starfield(Modifier.fillMaxSize(), scroll = { scrollState.value })
 
         Column(
             modifier = Modifier
