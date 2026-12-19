@@ -22,13 +22,22 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -52,9 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import davidweb_kmp.composeapp.generated.resources.Res
 import davidweb_kmp.composeapp.generated.resources.monitor_dashboard_ambient_v2
-import davidweb_kmp.composeapp.generated.resources.portfolio_card_kmp
-import davidweb_kmp.composeapp.generated.resources.portfolio_card_neverachef
-import davidweb_kmp.composeapp.generated.resources.portfolio_card_permission
 import davidweb_kmp.composeapp.generated.resources.portfolio_hero_target
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.painterResource
@@ -72,17 +77,28 @@ private val TargetWhite = Color(0xFFF4F7FB)
 private val TargetSlate = Color(0xFF95A5B8)
 private val TargetGreen = Color(0xFF46E88B)
 
-private const val TargetEmail = "davidnavarrom3@gmail.com"
-private const val TargetCv = "/assets/cv/cv.pdf"
-private const val TargetNeveraChef = "https://neverachefai.com/"
-private const val TargetPermissionProtect = "https://play.google.com/store/apps/details?id=es.permissionprotect&hl=es"
-private const val TargetPortfolio = "https://github.com/Deiivid/Glassmorphism-Compose"
+/** Bucle de animación que se congela si el sistema pide reducir el movimiento. */
+@Composable
+private fun loopProgress(durationMillis: Int, label: String, staticValue: Float): Float {
+    if (LocalReducedMotion.current) return staticValue
+    val transition = rememberInfiniteTransition(label = label)
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = durationMillis, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = label
+    )
+    return progress
+}
 
 @OptIn(ExperimentalResourceApi::class)
 @Composable
-internal fun TargetDesktopPortfolio() {
-    val uriHandler = LocalUriHandler.current
-    val scrollState = rememberScrollState()
+internal fun TargetDesktopPortfolio(scrollState: ScrollState, actions: PortfolioActions) {
+    val coroutineScope = rememberCoroutineScope()
+    var casesOffsetPx by remember { mutableIntStateOf(0) }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -129,43 +145,61 @@ internal fun TargetDesktopPortfolio() {
             Column(
                 modifier = Modifier
                     .width(stageWidth)
-                    .height(firstViewportHeight)
+                    .heightIn(min = firstViewportHeight)
             ) {
                 Spacer(Modifier.height(20.dp * scale))
 
-                TargetHeader(
-                    scale = scale,
-                    onContact = {
-                        uriHandler.openUri("mailto:$TargetEmail?subject=Contacto%20desde%20tu%20portfolio")
-                    }
-                )
+                TargetHeader(scale = scale, onContact = actions.contact)
 
                 TargetHero(
                     scale = scale,
-                    onCv = { uriHandler.openUri(TargetCv) }
+                    onProjects = { coroutineScope.launch { scrollState.animateScrollTo((casesOffsetPx - 40).coerceAtLeast(0)) } },
+                    onContact = actions.contact,
+                    onCv = actions.cv
                 )
 
-                TargetProjectStrip(
+                // Proyecto destacado antes del listado.
+                FeaturedCase(
+                    case = neverachefCase,
                     scale = scale,
-                    onNeveraChef = { uriHandler.openUri(TargetNeveraChef) },
-                    onPermissionProtect = { uriHandler.openUri(TargetPermissionProtect) },
-                    onPortfolio = { uriHandler.openUri(TargetPortfolio) }
+                    stacked = false,
+                    onOpen = { actions.openCase(neverachefCase) },
+                    onLink = actions.openUrl,
+                    modifier = Modifier.padding(horizontal = 64.dp * scale)
                 )
 
                 Spacer(Modifier.height(20.dp * scale))
             }
 
+            ProjectCasesSection(
+                scale = scale,
+                columns = 4,
+                onOpen = actions.openCase,
+                onGitHub = actions.github,
+                modifier = Modifier
+                    .width(stageWidth)
+                    .padding(horizontal = 64.dp * scale)
+                    .padding(top = 56.dp * scale)
+                    .onGloballyPositioned { casesOffsetPx = it.positionInParent().y.roundToInt() }
+            )
+            HowIWorkSection(
+                scale = scale,
+                stacked = false,
+                modifier = Modifier
+                    .width(stageWidth)
+                    .padding(horizontal = 64.dp * scale)
+                    .padding(top = 72.dp * scale, bottom = 44.dp * scale)
+            )
+
             TargetExperienceSection(
                 scale = scale,
                 modifier = Modifier.width(stageWidth),
-                onCv = { uriHandler.openUri(TargetCv) }
+                onCv = actions.cv
             )
             TargetAboutSection(
                 scale = scale,
                 modifier = Modifier.width(stageWidth),
-                onContact = {
-                    uriHandler.openUri("mailto:$TargetEmail?subject=Contacto%20desde%20tu%20portfolio")
-                }
+                onContact = actions.contact
             )
         }
     }
@@ -173,9 +207,9 @@ internal fun TargetDesktopPortfolio() {
 
 @OptIn(ExperimentalResourceApi::class)
 @Composable
-internal fun TargetMobilePortfolio() {
-    val uriHandler = LocalUriHandler.current
-    val scrollState = rememberScrollState()
+internal fun TargetMobilePortfolio(scrollState: ScrollState, actions: PortfolioActions) {
+    val coroutineScope = rememberCoroutineScope()
+    var featuredOffsetPx by remember { mutableIntStateOf(0) }
 
     Box(
         modifier = Modifier
@@ -207,11 +241,7 @@ internal fun TargetMobilePortfolio() {
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            TargetMobileHeader(
-                onContact = {
-                    uriHandler.openUri("mailto:$TargetEmail?subject=Contacto%20desde%20tu%20portfolio")
-                }
-            )
+            TargetMobileHeader(onContact = actions.contact)
 
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
@@ -245,21 +275,41 @@ internal fun TargetMobilePortfolio() {
                 )
             }
 
-            TargetActionButton(
-                text = "Descargar CV",
-                scale = 1f,
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PortfolioPrimaryButton(
+                    text = "Ver proyectos",
+                    onClick = { coroutineScope.launch { scrollState.animateScrollTo(featuredOffsetPx) } },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                PortfolioSecondaryButton("Hablemos", actions.contact, Modifier.fillMaxWidth())
+            }
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { uriHandler.openUri(TargetCv) }
-            )
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                TargetAvailabilityPill(scale = 1f)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TargetAvailabilityPill(scale = 0.86f)
+                PortfolioTextLink("CV", actions.cv, color = TargetAmber)
             }
 
-            TargetMobileProjects(
-                onNeveraChef = { uriHandler.openUri(TargetNeveraChef) },
-                onPermissionProtect = { uriHandler.openUri(TargetPermissionProtect) },
-                onPortfolio = { uriHandler.openUri(TargetPortfolio) }
+            FeaturedCase(
+                case = neverachefCase,
+                scale = 1f,
+                stacked = true,
+                onOpen = { actions.openCase(neverachefCase) },
+                onLink = actions.openUrl,
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .onGloballyPositioned { featuredOffsetPx = it.positionInParent().y.roundToInt() }
             )
+            ProjectCasesSection(
+                scale = 1f,
+                columns = 1,
+                onOpen = actions.openCase,
+                onGitHub = actions.github,
+                modifier = Modifier.padding(top = 18.dp)
+            )
+            HowIWorkSection(scale = 1f, stacked = true, modifier = Modifier.padding(top = 18.dp))
 
             TargetMobileDetailPanel(
                 eyebrow = "EXPERIENCIA",
@@ -267,7 +317,7 @@ internal fun TargetMobilePortfolio() {
                 body = "Seguridad, IA, arquitectura y desarrollo Android y KMP en productos reales.",
                 accent = TargetCyan,
                 actionLabel = "Ver CV",
-                onAction = { uriHandler.openUri(TargetCv) }
+                onAction = actions.cv
             )
             TargetMobileDetailPanel(
                 eyebrow = "SOBRE MÍ",
@@ -275,9 +325,7 @@ internal fun TargetMobilePortfolio() {
                 body = "Transformo necesidades complejas en soluciones simples, seguras y mantenibles.",
                 accent = TargetAmber,
                 actionLabel = "Hablemos",
-                onAction = {
-                    uriHandler.openUri("mailto:$TargetEmail?subject=Contacto%20desde%20tu%20portfolio")
-                }
+                onAction = actions.contact
             )
         }
     }
@@ -285,16 +333,7 @@ internal fun TargetMobilePortfolio() {
 
 @Composable
 private fun TargetAmbientCircuitOverlay(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "ambient-circuit-motion")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 8_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ambient-circuit-progress"
-    )
+    val progress = loopProgress(8_000, "ambient-circuit-progress", staticValue = 0.3f)
 
     Canvas(modifier = modifier) {
         fun drawFlowingWave(
@@ -409,56 +448,6 @@ private fun TargetMobileHeader(onContact: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalResourceApi::class)
-@Composable
-private fun TargetMobileProjects(
-    onNeveraChef: () -> Unit,
-    onPermissionProtect: () -> Unit,
-    onPortfolio: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = "PROYECTOS DESTACADOS",
-            color = TargetCyan,
-            fontFamily = portfolioMono(),
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            letterSpacing = 1.2.sp
-        )
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val cardWidth = maxWidth
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TargetProjectImage(
-                    resource = Res.drawable.portfolio_card_neverachef,
-                    description = "Abrir NeveraChefAI",
-                    width = cardWidth,
-                    height = 174.dp,
-                    scale = 0.8f,
-                    onClick = onNeveraChef
-                )
-                TargetProjectImage(
-                    resource = Res.drawable.portfolio_card_permission,
-                    description = "Abrir Permission Protect",
-                    width = cardWidth,
-                    height = 174.dp,
-                    scale = 0.8f,
-                    onClick = onPermissionProtect
-                )
-                TargetProjectImage(
-                    resource = Res.drawable.portfolio_card_kmp,
-                    description = "Abrir Glassmorphism Compose",
-                    width = cardWidth,
-                    height = 174.dp,
-                    scale = 0.8f,
-                    titleOverride = "Glassmorphism Compose",
-                    subtitleOverride = "Librería visual Compose",
-                    onClick = onPortfolio
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun TargetMobileDetailPanel(
     eyebrow: String,
@@ -503,8 +492,12 @@ private fun TargetMobileDetailPanel(
             color = accent,
             fontFamily = portfolioMono(),
             fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-            modifier = Modifier.clickable(onClick = onAction)
+            fontSize = 14.sp,
+            modifier = Modifier
+                .focusRing(RoundedCornerShape(8.dp), accent)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onAction)
+                .padding(horizontal = 6.dp, vertical = 8.dp)
         )
     }
 }
@@ -559,6 +552,7 @@ private fun TargetContactButton(scale: Float, onClick: () -> Unit) {
         modifier = Modifier
             .width(166.dp * scale)
             .height(52.dp * scale)
+            .focusRing(RoundedCornerShape(14.dp * scale))
             .clip(RoundedCornerShape(14.dp * scale))
             .background(TargetCyan.copy(alpha = 0.07f))
             .border(
@@ -589,6 +583,8 @@ private fun TargetContactButton(scale: Float, onClick: () -> Unit) {
 @Composable
 private fun TargetHero(
     scale: Float,
+    onProjects: () -> Unit,
+    onContact: () -> Unit,
     onCv: () -> Unit
 ) {
     Box(
@@ -679,31 +675,26 @@ private fun TargetHero(
                 lineHeight = (35f * scale).sp,
                 modifier = Modifier.offset(y = (-3).dp * scale)
             )
-            Spacer(Modifier.height(17.dp * scale))
-            TargetActionButton(
-                text = "Descargar CV",
-                scale = scale,
-                modifier = Modifier.width(270.dp * scale),
-                onClick = onCv
-            )
-            Spacer(Modifier.height(25.dp * scale))
-            TargetAvailabilityPill(scale)
+            Spacer(Modifier.height(20.dp * scale))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp * scale)) {
+                PortfolioPrimaryButton("Ver proyectos", onProjects, scale = scale.coerceAtLeast(0.85f))
+                PortfolioSecondaryButton("Hablemos", onContact, scale = scale.coerceAtLeast(0.85f))
+            }
+            Spacer(Modifier.height(22.dp * scale))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(18.dp * scale),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TargetAvailabilityPill(scale)
+                PortfolioTextLink("Descargar CV", onCv, scale = scale.coerceAtLeast(0.85f), color = TargetAmber)
+            }
         }
     }
 }
 
 @Composable
 private fun HeroCircuitAnimation(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "hero-circuit")
-    val progress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5_600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "circuit-progress"
-    )
+    val progress = loopProgress(5_600, "circuit-progress", staticValue = 0.5f)
 
     Canvas(modifier = modifier) {
         val scaleX = size.width / 890f
@@ -829,45 +820,6 @@ private fun HeroCircuitAnimation(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TargetActionButton(
-    text: String,
-    scale: Float,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(10.dp * scale)
-    Box(
-        modifier = modifier
-            .height(58.dp * scale)
-            .clip(shape)
-            .background(TargetNight.copy(alpha = 0.74f))
-            .border(
-                width = (1f * scale).coerceAtLeast(0.8f).dp,
-                color = TargetWhite.copy(alpha = 0.22f),
-                shape = shape
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 0.dp)
-    ) {
-        TargetDownloadIcon(
-            scale = scale,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 49.dp * scale)
-        )
-        Text(
-            text = text,
-            color = TargetAmber,
-            fontWeight = FontWeight.Bold,
-            fontSize = (20f * scale).sp,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 87.dp * scale)
-        )
-    }
-}
-
-@Composable
 private fun TargetArrowIcon(
     scale: Float,
     color: Color,
@@ -893,31 +845,8 @@ private fun TargetArrowIcon(
 }
 
 @Composable
-private fun TargetDownloadIcon(scale: Float, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(24.dp * scale)) {
-        val stroke = (1.8f * scale).dp.toPx()
-        val centerX = size.width / 2f
-        drawLine(TargetAmber, Offset(centerX, 2.dp.toPx()), Offset(centerX, 15.dp.toPx()), stroke)
-        drawLine(TargetAmber, Offset(centerX, 15.dp.toPx()), Offset(centerX - 5.dp.toPx(), 10.dp.toPx()), stroke)
-        drawLine(TargetAmber, Offset(centerX, 15.dp.toPx()), Offset(centerX + 5.dp.toPx(), 10.dp.toPx()), stroke)
-        drawLine(TargetAmber, Offset(3.dp.toPx(), 19.dp.toPx()), Offset(3.dp.toPx(), 22.dp.toPx()), stroke)
-        drawLine(TargetAmber, Offset(3.dp.toPx(), 22.dp.toPx()), Offset(size.width - 3.dp.toPx(), 22.dp.toPx()), stroke)
-        drawLine(TargetAmber, Offset(size.width - 3.dp.toPx(), 22.dp.toPx()), Offset(size.width - 3.dp.toPx(), 19.dp.toPx()), stroke)
-    }
-}
-
-@Composable
 private fun TargetAvailabilityPill(scale: Float) {
-    val transition = rememberInfiniteTransition(label = "availability-orbit")
-    val orbitProgress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3_400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "availability-orbit-progress"
-    )
+    val orbitProgress = loopProgress(3_400, "availability-orbit-progress", staticValue = 0.12f)
 
     Box(
         modifier = Modifier
@@ -1066,129 +995,6 @@ private fun AvailabilityOrbit(
     }
 }
 
-@OptIn(ExperimentalResourceApi::class)
-@Composable
-private fun TargetProjectStrip(
-    scale: Float,
-    modifier: Modifier = Modifier,
-    onNeveraChef: () -> Unit,
-    onPermissionProtect: () -> Unit,
-    onPortfolio: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(254.dp * scale)
-            .padding(horizontal = 64.dp * scale),
-        horizontalArrangement = Arrangement.spacedBy(19.dp * scale),
-        verticalAlignment = Alignment.Top
-    ) {
-        TargetProjectImage(
-            resource = Res.drawable.portfolio_card_neverachef,
-            description = "Abrir NeveraChefAI · IA local",
-            width = 499.dp * scale,
-            height = 254.dp * scale,
-            scale = scale,
-            onClick = onNeveraChef
-        )
-        TargetProjectImage(
-            resource = Res.drawable.portfolio_card_permission,
-            description = "Abrir Permission Protect · Seguridad Android",
-            width = 467.dp * scale,
-            height = 254.dp * scale,
-            scale = scale,
-            onClick = onPermissionProtect
-        )
-        TargetProjectImage(
-            resource = Res.drawable.portfolio_card_kmp,
-            description = "Abrir Glassmorphism Compose · Librería visual",
-            width = 498.dp * scale,
-            height = 254.dp * scale,
-            scale = scale,
-            titleOverride = "Glassmorphism Compose",
-            subtitleOverride = "Librería visual Compose",
-            onClick = onPortfolio
-        )
-    }
-}
-
-@OptIn(ExperimentalResourceApi::class)
-@Composable
-private fun TargetProjectImage(
-    resource: org.jetbrains.compose.resources.DrawableResource,
-    description: String,
-    width: Dp,
-    height: Dp,
-    scale: Float,
-    titleOverride: String? = null,
-    subtitleOverride: String? = null,
-    onClick: () -> Unit
-) {
-    val cardShape = RoundedCornerShape(16.dp * scale)
-    Box(
-        modifier = Modifier
-            .width(width)
-            .height(height)
-            .shadow(
-                elevation = 10.dp * scale,
-                shape = cardShape,
-                spotColor = TargetCyan.copy(alpha = 0.2f)
-            )
-            .clip(cardShape)
-            .border(
-                width = (1.4f * scale).coerceAtLeast(1f).dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        TargetCyan.copy(alpha = 0.72f),
-                        TargetAmber.copy(alpha = 0.48f),
-                        TargetCyan.copy(alpha = 0.3f)
-                    )
-                ),
-                shape = cardShape
-            )
-            .clickable(onClick = onClick)
-    ) {
-        Image(
-            painter = painterResource(resource),
-            contentDescription = description,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxSize()
-        )
-
-        if (titleOverride != null && subtitleOverride != null) {
-            Box(
-                modifier = Modifier
-                    .offset(x = 12.dp * scale, y = 18.dp * scale)
-                    .width(300.dp * scale)
-                    .height(84.dp * scale)
-                    .background(
-                        Brush.horizontalGradient(
-                            0f to Color(0xFF071019),
-                            0.82f to Color(0xFF071019),
-                            1f to Color.Transparent
-                        )
-                    )
-            )
-            Column(
-                modifier = Modifier.offset(x = 24.dp * scale, y = 31.dp * scale),
-                verticalArrangement = Arrangement.spacedBy(8.dp * scale)
-            ) {
-                Text(
-                    text = titleOverride,
-                    color = TargetWhite,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = (20f * scale).sp
-                )
-                Text(
-                    text = subtitleOverride,
-                    color = TargetAmber,
-                    fontSize = (16f * scale).sp
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun TargetExperienceSection(
     scale: Float,
@@ -1219,9 +1025,9 @@ private fun TargetAboutSection(
         body = "Me gusta entender el problema antes de construir la solución: analizar el impacto, tomar decisiones con criterio y convertir necesidades complejas en soluciones simples, seguras y mantenibles. Disfruto compartiendo conocimiento, ayudando al equipo y aprendiendo mediante proyectos reales. La curiosidad por Android, KMP e IA es lo que me impulsa a seguir creando y mejorando.",
         accent = TargetAmber,
         scale = scale,
-        modifier = modifier
-            .clickable(onClick = onContact)
-            .padding(bottom = 80.dp * scale)
+        modifier = modifier.padding(bottom = 80.dp * scale),
+        actionLabel = "Escríbeme",
+        onAction = onContact
     )
 }
 
@@ -1274,6 +1080,7 @@ private fun TargetDetailPanel(
                 Row(
                     modifier = Modifier
                         .padding(top = 6.dp * scale)
+                        .focusRing(RoundedCornerShape(10.dp * scale), accent)
                         .clip(RoundedCornerShape(10.dp * scale))
                         .background(accent.copy(alpha = 0.08f))
                         .clickable(onClick = action)
