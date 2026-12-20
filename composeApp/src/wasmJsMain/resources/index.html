@@ -7,6 +7,16 @@
   <meta name="color-scheme" content="dark"/>
   <meta name="description" content="David Navarro, desarrollador Android senior: arquitectura de software, Kotlin Multiplatform e IA aplicada. Proyectos como NeveraChef, con el problema, la decisión técnica y el resultado."/>
   <title>David Navarro · Android, arquitectura e IA aplicada</title>
+  <!-- Precarga: Compose pide tipografías e imágenes solo al arrancar; así bajan
+       en paralelo con el Wasm. Las rutas deben coincidir con composeResources. -->
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/font/space_grotesk.ttf"/>
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/font/dm_mono_regular.ttf"/>
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/font/dm_mono_medium.ttf"/>
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_hero_target.webp"/>
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/monitor_dashboard_ambient_v2.webp"/>
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_card_neverachef.webp"/>
+  <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_card_permission.webp"/>
+  <link rel="preload" as="fetch" crossorigin media="(min-width: 520px) and (max-width: 1099px), (min-width: 520px) and (max-height: 759px)" href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/image_david.webp"/>
   <style>
     html, body {
       width: 100%;
