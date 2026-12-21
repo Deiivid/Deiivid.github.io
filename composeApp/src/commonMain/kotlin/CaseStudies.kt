@@ -621,7 +621,10 @@ internal fun CaseDetailScreen(
 
     LaunchedEffect(case.slug) {
         scrollState.scrollTo(0)
-        runCatching { backFocus.requestFocus() }
+        try {
+            backFocus.requestFocus()
+        } catch (_: IllegalStateException) {
+        }
     }
     LaunchedEffect(copyMessage) {
         if (copyMessage != null) {
