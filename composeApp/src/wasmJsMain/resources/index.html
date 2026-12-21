@@ -17,6 +17,7 @@
   <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_card_neverachef.webp"/>
   <link rel="preload" as="fetch" crossorigin href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_card_permission.webp"/>
   <link rel="preload" as="fetch" crossorigin media="(min-width: 520px) and (max-width: 1099px), (min-width: 520px) and (max-height: 759px)" href="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/image_david.webp"/>
+  <script>if (/^#\/proyectos\//.test(location.hash)) document.documentElement.className = "ruta-caso";</script>
   <style>
     html, body {
       width: 100%;
@@ -68,21 +69,21 @@
         #000306;
       color: #F4F7FB;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      transition: opacity .6s ease, visibility .6s;
+      transition: opacity .35s ease, visibility .35s;
     }
 
     #carga.fuera { opacity: 0; visibility: hidden; }
 
     #carga .marca { text-align: center; }
 
-    #carga .nombre {
+    #carga .marca .nombre {
       margin: 0;
       font-size: clamp(1.6rem, 4vw, 2.4rem);
       font-weight: 700;
       letter-spacing: .02em;
     }
 
-    #carga .rol {
+    #carga .marca .rol {
       margin: .5em 0 1.6em;
       color: #95A5B8;
       font-size: .95rem;
@@ -123,6 +124,86 @@
       animation: parpadeo 3s ease-in-out infinite alternate;
     }
 
+
+    /* Compose pinta la tipografía variable en su grosor base (300) y simula la
+       negrita; aquí se declara solo 300 para que el navegador haga lo mismo. */
+    /* Primera pantalla en HTML: copia de la portada de Compose (escritorio y
+       móvil) para que haya contenido real al instante. Medidas tomadas de
+       DesktopPortfolio.kt; si cambias la portada, actualiza esto. */
+    @font-face { font-family: "Grotesk"; src: url("composeResources/davidweb_kmp.composeapp.generated.resources/font/space_grotesk.ttf") format("truetype"); font-weight: 300; font-display: block; }
+    @font-face { font-family: "Mono"; src: url("composeResources/davidweb_kmp.composeapp.generated.resources/font/dm_mono_medium.ttf") format("truetype"); font-weight: 500; font-display: block; }
+
+    .portada { display: none; position: absolute; inset: 0; overflow: hidden; text-align: left; font-family: "Grotesk", system-ui, sans-serif; font-size: 16px; letter-spacing: .5px; line-height: 24px; }
+    /* Lo anterior es el bodyLarge de Material 3, que Compose aplica a todo texto sin estilo propio. */
+    .portada .fondo { position: absolute; inset: 0; background: url("composeResources/davidweb_kmp.composeapp.generated.resources/drawable/monitor_dashboard_ambient_v2.webp") center / cover no-repeat; }
+    .portada p { margin: 0; }
+    .flecha { display: block; fill: none; stroke-linecap: butt; }
+    /* Negrita simulada como la de Skia: engorda el trazo sin cambiar el ancho. */
+    .portada .nombre, .portada h2, .portada .contacto, .portada .boton, .portada .enlace { -webkit-text-stroke: .032em currentColor; }
+
+    #pe { --u: min(calc(100vw / 1641), calc(100vh / 954), 1.25px); --b: max(var(--u), .85px); }
+    #pe .fondo { opacity: .5; }
+    #pe .velo { position: absolute; inset: 0; background: linear-gradient(121deg, rgba(0, 3, 6, .5), rgba(0, 2, 5, .95), rgba(0, 3, 6, .5)); }
+    #pe .escena { position: relative; width: calc(1641 * var(--u)); margin: 0 auto; padding-top: calc(20 * var(--u)); }
+    #pe .cabecera { display: flex; align-items: center; justify-content: space-between; height: calc(96 * var(--u)); margin: 0 calc(26 * var(--u)); padding: 0 calc(59 * var(--u)) 0 calc(38 * var(--u)); box-sizing: border-box; border-radius: calc(24 * var(--u)); background: rgba(3, 8, 13, .94); border: max(var(--u), .8px) solid rgba(98, 213, 255, .18); }
+    #pe .nombre { color: #F4F7FB; font-weight: 700; font-size: calc(24 * var(--u)); letter-spacing: calc(1.2 * var(--u)); }
+    #pe .rol { margin-top: calc(5 * var(--u)); color: #62D5FF; font-family: "Mono", monospace; font-weight: 500; font-size: calc(14 * var(--u)); letter-spacing: calc(2 * var(--u)); }
+    #pe .contacto { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); width: calc(166 * var(--u)); height: calc(52 * var(--u)); box-sizing: border-box; border-radius: calc(14 * var(--u)); background: rgba(98, 213, 255, .07); border: max(var(--u), .8px) solid rgba(98, 213, 255, .42); color: #F4F7FB; font-weight: 700; font-size: calc(18 * var(--u)); }
+    #pe .contacto .flecha { width: calc(22 * var(--u)); height: calc(14 * var(--u)); }
+    #pe .heroe { position: relative; height: calc(564 * var(--u)); }
+    #pe .foto { position: absolute; top: calc(4 * var(--u)); right: calc(16 * var(--u)); width: calc(890 * var(--u)); height: calc(560 * var(--u)); }
+    #pe .foto img { display: block; width: 100%; height: 100%; }
+    #pe .foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #000306 0%, rgba(0, 3, 6, .88) 6%, rgba(0, 3, 6, .34) 15%, transparent 25%, transparent 68%, rgba(0, 3, 6, .58) 90%, rgba(0, 3, 6, .94) 100%); }
+    #pe .texto { position: absolute; left: calc(64 * var(--u)); top: calc(72 * var(--u)); width: calc(670 * var(--u)); }
+    #pe h2 { margin: 0; letter-spacing: 0; color: #F4F7FB; font-weight: 700; font-size: calc(67 * var(--u)); line-height: calc(75 * var(--u)); transform: translate(calc(-2 * var(--u)), calc(-7 * var(--u))); }
+    #pe h2 span { display: block; }
+    #pe .sub { margin-top: calc(14 * var(--u)); color: #95A5B8; font-size: calc(22 * var(--u)); line-height: calc(35 * var(--u)); transform: translateY(calc(-3 * var(--u))); }
+    #pe .botones { display: flex; gap: calc(14 * var(--u)); margin-top: calc(20 * var(--u)); }
+    .boton { display: flex; align-items: center; justify-content: center; box-sizing: border-box; font-weight: 700; }
+    #pe .boton { min-height: calc(48 * var(--b)); padding: calc(12 * var(--b)) calc(26 * var(--b)); border-radius: calc(12 * var(--b)); font-size: calc(17 * var(--b)); }
+    #pe .secundario { padding: calc(12 * var(--b)) calc(24 * var(--b)); }
+    .primario { background: #62D5FF; color: #000306; }
+    .secundario { background: rgba(0, 3, 6, .7); border: 1px solid rgba(242, 173, 86, .55); color: #F2AD56; }
+    #pe .fila { display: flex; align-items: center; gap: calc(18 * var(--u)); margin-top: calc(22 * var(--u)); }
+    .pastilla { display: flex; align-items: center; box-sizing: border-box; background: rgba(11, 17, 26, .7); border: 1px solid rgba(70, 232, 139, .2); color: rgba(244, 247, 251, .9); white-space: nowrap; }
+    .pastilla i { flex: none; border-radius: 50%; background: #46E88B; box-shadow: 0 0 8px rgba(70, 232, 139, .8); }
+    #pe .pastilla { letter-spacing: calc(.02 * var(--u)); width: calc(310 * var(--u)); height: calc(42 * var(--u)); padding: 0 calc(18 * var(--u)); gap: calc(15 * var(--u)); border-radius: calc(11 * var(--u)); font-size: calc(14 * var(--u)); }
+    #pe .pastilla i { width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
+    .enlace { display: flex; align-items: center; color: #F2AD56; font-weight: 700; }
+    #pe .enlace { gap: calc(8 * var(--b)); padding: calc(8 * var(--b)) calc(6 * var(--b)); font-size: calc(15 * var(--b)); }
+    #pe .tarjeta { height: calc(420 * var(--u)); margin: 0 calc(64 * var(--u)); border-radius: calc(20 * var(--u)); background: rgba(7, 16, 26, .55); border: 1px solid rgba(98, 213, 255, .16); }
+    #pe .enlace .flecha { width: calc(16 * var(--b)); height: calc(11 * var(--b)); }
+
+    #pm .fondo { opacity: .18; }
+    #pm .velo { position: absolute; inset: 0; background: linear-gradient(rgba(0, 3, 6, .24), #000306, #02050A); }
+    #pm .columna { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 14px 18px; }
+    #pm .cabecera { display: flex; align-items: center; justify-content: space-between; }
+    #pm .nombre { color: #F4F7FB; font-weight: 700; font-size: 15px; letter-spacing: .7px; }
+    #pm .rol { margin-top: 3px; color: #62D5FF; font-family: "Mono", monospace; font-weight: 500; font-size: 9px; letter-spacing: 1.1px; }
+    #pm .contacto { display: flex; align-items: center; justify-content: center; gap: 8.6px; width: 119.5px; height: 37.4px; box-sizing: border-box; border-radius: 10px; background: rgba(98, 213, 255, .07); border: .8px solid rgba(98, 213, 255, .42); color: #F4F7FB; font-weight: 700; font-size: 13px; }
+    #pm .contacto .flecha { width: 15.8px; height: 10px; }
+    #pm h2 { margin: 0; color: #F4F7FB; font-weight: 700; font-size: 42px; line-height: 46px; letter-spacing: -.012em; white-space: pre-line; }
+    /* -0,012em: Skia mide este titular ~2 % más estrecho; sin esto «problemas reales.» parte línea. */
+    #pm .sub { margin-top: 14px; color: #95A5B8; font-size: 16px; line-height: 24px; white-space: pre-line; }
+    #pm .foto { height: 224px; border-radius: 24px; overflow: hidden; border: 1px solid rgba(98, 213, 255, .38); }
+    #pm .foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    #pm .botones { display: flex; flex-direction: column; gap: 10px; }
+    #pm .boton { min-height: 48px; padding: 12px 24px; border-radius: 12px; font-size: 17px; }
+    #pm .fila { display: flex; align-items: center; justify-content: space-between; }
+    #pm .pastilla { letter-spacing: .02px; width: 266.6px; height: 36.1px; padding: 0 15.5px; gap: 12.9px; border-radius: 9.5px; font-size: 12px; }
+    #pm .pastilla i { width: 8.6px; height: 8.6px; }
+    #pm .enlace { gap: 8px; padding: 8px 6px; font-size: 15px; }
+    #pm .enlace .flecha { width: 16px; height: 11px; }
+
+    @media (min-width: 1100px) and (min-height: 760px) {
+      html:not(.ruta-caso) #pe { display: block; }
+      html:not(.ruta-caso) #carga .marca { display: none; }
+    }
+    @media (max-width: 519.98px) {
+      html:not(.ruta-caso) #pm { display: block; }
+      html:not(.ruta-caso) #carga .marca { display: none; }
+    }
+
     @keyframes avance {
       from { transform: translateX(-100%); }
       to { transform: translateX(250%); }
@@ -154,6 +235,41 @@
   <p><a tabindex="-1" href="mailto:davidnavarrom3@gmail.com">davidnavarrom3@gmail.com</a> · <a tabindex="-1" href="https://github.com/Deiivid">GitHub</a> · <a tabindex="-1" href="https://medium.com/@davidnavarrom3">Medium</a> · <a tabindex="-1" href="/assets/cv/cv.pdf">CV</a></p>
 </main>
 <div id="carga" aria-hidden="true">
+  <div class="portada" id="pe">
+    <div class="fondo"></div><div class="velo"></div>
+    <div class="escena">
+      <div class="cabecera">
+        <div><p class="nombre">DAVID NAVARRO</p><p class="rol">SENIOR ANDROID DEVELOPER · KMP · AI ENGINEER</p></div>
+        <div class="contacto">Hablemos<svg class="flecha" viewBox="0 0 22 14" stroke="#62D5FF" stroke-width="1.8"><path d="M0 7H20M12 0L20 7L12 14"/></svg></div>
+      </div>
+      <div class="heroe">
+        <div class="foto"><img src="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_hero_target.webp" alt=""/></div>
+        <div class="texto">
+          <h2><span style="letter-spacing:calc(1.9*var(--u))">Creo apps móviles</span><span style="letter-spacing:calc(2.5*var(--u))">que resuelven</span><span style="letter-spacing:calc(2.2*var(--u))">problemas reales<b style="color:#62D5FF;font-weight:inherit">.</b></span></h2>
+          <p class="sub"><span style="letter-spacing:calc(.9*var(--u))">Android, Kotlin Multiplatform e IA aplicada.</span><br/><span style="letter-spacing:calc(.65*var(--u))">Arquitectura, producto y entrega de principio a fin.</span></p>
+          <div class="botones"><div class="boton primario">Ver proyectos</div><div class="boton secundario">Hablemos</div></div>
+          <div class="fila"><div class="pastilla"><i></i>Disponible para nuevos retos</div><div class="enlace">Descargar CV<svg class="flecha" viewBox="0 0 16 11" stroke="#F2AD56" stroke-width="1.6"><path d="M0 5.5H15M10 1.5L15 5.5L10 9.5"/></svg></div></div>
+        </div>
+      </div>
+      <div class="tarjeta"></div>
+    </div>
+  </div>
+  <div class="portada" id="pm">
+    <div class="fondo"></div><div class="velo"></div>
+    <div class="columna">
+      <div class="cabecera">
+        <div><p class="nombre">DAVID NAVARRO</p><p class="rol">ANDROID · KMP · AI</p></div>
+        <div class="contacto">Hablemos<svg class="flecha" viewBox="0 0 22 14" stroke="#62D5FF" stroke-width="1.8"><path d="M0 7H20M12 0L20 7L12 14"/></svg></div>
+      </div>
+      <div><h2>Creo apps móviles
+que resuelven
+problemas reales.</h2><p class="sub">Android, Kotlin Multiplatform e IA aplicada.
+Arquitectura, producto y entrega de principio a fin.</p></div>
+      <div class="foto"><img src="composeResources/davidweb_kmp.composeapp.generated.resources/drawable/portfolio_hero_target.webp" alt=""/></div>
+      <div class="botones"><div class="boton primario">Ver proyectos</div><div class="boton secundario">Hablemos</div></div>
+      <div class="fila"><div class="pastilla"><i></i>Disponible para nuevos retos</div><div class="enlace">CV<svg class="flecha" viewBox="0 0 16 11" stroke="#F2AD56" stroke-width="1.6"><path d="M0 5.5H15M10 1.5L15 5.5L10 9.5"/></svg></div></div>
+    </div>
+  </div>
   <div class="estrellas"></div>
   <div class="marca">
     <p class="nombre">David Navarro</p>
@@ -163,7 +279,8 @@
 </div>
 <div id="root"></div>
 <script>
-  // Quita la pantalla de carga cuando Compose ha pintado su canvas.
+  // Quita la pantalla de carga cuando Compose monta su vista en #root.
+  // No busca el canvas: desde Compose 1.13 va dentro de <compose-component>.
   (function () {
     var carga = document.getElementById('carga');
     var root = document.getElementById('root');
@@ -173,17 +290,32 @@
       hecho = true;
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
-          carga.classList.add('fuera');
-          setTimeout(function () { carga.remove(); }, 700);
+          setTimeout(function () {
+            carga.classList.add('fuera');
+            setTimeout(function () { carga.remove(); }, 700);
+          }, 350);
         });
       });
     }
-    if (root.querySelector('canvas')) { quitar(); return; }
+    if (root.firstElementChild) { quitar(); return; }
     new MutationObserver(function (cambios, obs) {
-      if (root.querySelector('canvas')) { obs.disconnect(); quitar(); }
-    }).observe(root, { childList: true, subtree: true });
+      if (root.firstElementChild) { obs.disconnect(); quitar(); }
+    }).observe(root, { childList: true });
   })();
 </script>
 <script type="application/javascript" src="composeApp.js"></script>
+<script>
+  // Guarda la app en el navegador para que las siguientes visitas carguen al momento.
+  if ('serviceWorker' in navigator) {
+    addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function () {
+        return navigator.serviceWorker.ready;
+      }).then(function (registro) {
+        var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+        registro.active.postMessage({ guarda: urls });
+      }).catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
