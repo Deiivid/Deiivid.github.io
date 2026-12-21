@@ -1,13 +1,12 @@
 plugins {
-    kotlin("multiplatform") version "2.1.20"
-    kotlin("plugin.compose") version "2.1.20"
-    id("org.jetbrains.compose") version "1.8.0"
+    kotlin("multiplatform") version "2.5.0"
+    kotlin("plugin.compose") version "2.5.0"
+    id("org.jetbrains.compose") version "1.13.0"
 }
 
 repositories {
     mavenCentral()
     google()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
 }
 
 kotlin {
@@ -20,10 +19,10 @@ kotlin {
     sourceSets {
         val commonMain by getting {
             dependencies {
-                implementation(compose.runtime)
-                implementation(compose.foundation)
-                implementation(compose.material3)
-                implementation(compose.components.resources)
+                implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
+                implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+                implementation("org.jetbrains.compose.material3:material3:1.13.0")
+                implementation("org.jetbrains.compose.components:components-resources:1.13.0")
             }
         }
     }
